@@ -20,8 +20,10 @@ on:
 
 jobs:
   build-ios:
-    # GitHub 托管的 macOS 机器，Windows 上也能跑
-    runs-on: macos-14
+    # GitHub 托管的 macOS 机器，Windows 上也能跑。
+    # 注意：macos-14 现已指向 arm64（标注名 macos-14-arm64-us-default），
+    # 这里显式使用 macos-13（x86_64），兼容性最好。
+    runs-on: macos-13
     timeout-minutes: 60
 
     steps:
@@ -50,11 +52,14 @@ jobs:
       - name: 拉取依赖
         run: flutter pub get
 
-      - name: 编译 iOS
+      - name: 安装 Pods
         run: |
           cd ios
           pod install --repo-update
           cd ..
+
+      - name: 编译 iOS
+        run: |
           case "${{ github.event.inputs.build_mode || 'ipa' }}" in
             app)
               flutter build ios --release --no-codesign
