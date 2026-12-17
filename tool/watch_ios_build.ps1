@@ -1,6 +1,8 @@
 ﻿param(
     [string]$Repo = 'xiaowangops/collection_detail_flutter',
-    [int]$TimeoutMin = 60
+    [int]$TimeoutMin = 60,
+    # 只关注该提交（分支 HEAD）触发的构建，忽略更早的失败任务
+    [string]$Ref = ''
 )
 
 # 后台盯着 iOS 云构建，完成后自动下载产物到本地。
@@ -10,6 +12,12 @@ $ErrorActionPreference = 'Continue'
 $gh = "$env:LOCALAPPDATA\Programs\GitHub CLI\bin\gh.exe"
 if (-not (Test-Path $gh)) { Write-Host '未找到 gh' -ForegroundColor Red; exit 1 }
 
+if (-not $Ref) {
+    $Ref = (& gh api "repos/$Repo/commits/master" --jq '.sha' 2>$null | Select-Object -First 1)
+}
+if (-not $Ref) { Write-Host '无法确定目标提交' -ForegroundColor Red; exit 1 }
+Write-Host "关注提交：$Ref" -ForegroundColor Cyan
+
 $downloadDir = Join-Path $env:USERPROFILE 'Downloads\ios_build'
 New-Item -ItemType Directory -Force -Path $downloadDir | Out-Null
 
@@ -17,11 +25,15 @@ $deadline = (Get-Date).AddMinutes($TimeoutMin)
 $lastStatus = ''
 
 while ((Get-Date) -lt $deadline) {
-    $runs = & $gh run list --repo $Repo --limit 5 --json status,conclusion,workflowName,url,databaseId 2>$null |
+    $runs = & $gh run list --repo $Repo --limit 10 --json status,conclusion,workflowName,url,databaseId,headSha 2>$null |
             ConvertFrom-Json
     if (-not $runs) { Start-Sleep -Seconds 20; continue }
 
-    foreach ($run in $runs) {
+    # 只处理当前提交的构建
+    $mine = @($runs | Where-Object { $_.headSha -eq $Ref })
+    if ($mine.Count -eq 0) { Start-Sleep -Seconds 20; continue }
+
+    foreach ($run in $mine) {
         $label = "$($run.workflowName) [$($run.databaseId)]"
         $state = "$($run.status)/$($run.conclusion)"
         if ("$label $state" -ne $lastStatus) {

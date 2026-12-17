@@ -4,8 +4,6 @@ import 'dart:typed_data';
 
 import 'package:path_provider/path_provider.dart';
 
-import '../models/detail_content.dart';
-import '../models/detail_data.dart';
 import '../models/farm.dart';
 import 'detail_repository.dart';
 

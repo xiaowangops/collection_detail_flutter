@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 
 import '../models/detail_content.dart';
-import '../models/detail_data.dart';
 import '../state/detail_controller.dart';
 import '../state/farm_list_controller.dart';
 import 'detail_screen.dart';
