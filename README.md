@@ -127,28 +127,51 @@ node tool\interact_test.js
 
 **这是没有 Mac 时唯一能装到 iPhone 的办法。** 两条路，都已配好文件：
 
-**D1. GitHub Actions（免费无限）**
+**D1. GitHub Actions（免费无限）✅ 已跑通**
 
-项目里已放好 `.github/workflows/ios-build.yml`，它跑在 GitHub 托管的 **macOS-14** 机器上：
+项目里已放好 `.github/workflows/ios-build.yml`，它跑在 GitHub 托管的 macOS 机器上。
+
+> **本仓库已实测成功（run `50069821082`，三个 job 全绿）**，产物为未签名 IPA，约 7 MB。
+
+**关于 runner 标签（踩坑记录）**
+
+GitHub 的 macOS runner 标签变动频繁，且 ARM 机容量紧张容易排不上队：
+
+| 标签 | 架构 | 说明 |
+|---|---|---|
+| `macos-15-intel` | Intel x64 | ✅ 推荐，可用容量相对充足 |
+| `macos-26-intel` | Intel x64 | ✅ 备用 |
+| `macos-15` | ARM64 | ⚠️ 容量紧张，可能长时间排队 |
+| `macos-13` / `macos-14` | — | ❌ 已下线，会直接报 `The configuration 'macos-14' is not supported` |
+| `macos-latest` | ARM64 | ⚠️ 目前指向 ARM，会报 `The job was not acquired by Runner of type hosted` |
+
+因此 workflow 用 **matrix** 同时投 Intel 与 ARM 多个标签，`fail-fast: false`，任意一个成功即算通过。
+
+**另一个坑：`ios/Podfile` 必须入库**
+
+Flutter 只在 macOS 上执行 `flutter build ios` 时才会自动生成 `ios/Podfile`。本项目在 Windows 上开发，所以这个文件**本地根本不存在**，云端 `pod install` 会直接失败（`No 'Podfile' found in the project directory`）。已按官方模板手工补齐并提交。
 
 ```powershell
-# 1. 在项目目录初始化 git 并推到 GitHub（仓库设为 Public 最省事）
+# 1. 推送代码触发构建
 cd C:\Users\xiaowang\dev\collection_detail_flutter
-git init
-git add .
-git commit -m "init: 收集详情 Flutter 版"
-git remote add origin https://github.com/<你的用户名>/collection_detail_flutter.git
-git push -u origin main
+git add -A
+git commit -m "feat: 更新功能"
+git push origin master
 
-# 2. 打开 https://github.com/<你的用户名>/collection_detail_flutter/actions
-#    找到 "iOS Build" 工作流，点 Run workflow 手动触发
+# 2. 打开 https://github.com/xiaowangops/collection_detail_flutter/actions 查看进度
+#    （也可以本地用脚本盯：.\tool\watch_ios_build.ps1）
 
-# 3. 构建完成后在 Artifacts 里下载 ios-build，解压得到 .ipa / .app
+# 3. 构建完成后下载产物
+gh run download <run_id> --repo xiaowangops/collection_detail_flutter --name ios-build-macos-15-intel
 ```
 
+产物内容：
+- `app-unsigned.ipa` — **未签名 IPA**（约 7 MB），可用重签工具装到真机
+- `iphoneos/Runner.app` — 免签名 App 包
+
 支持三种编译模式（在 workflow 页面的 "build_mode" 里选）：
+- `app` — **免签名**（默认），出 `.app` + 自动打包未签名 `.ipa`
 - `ipa` — 出真机安装包（需要你自己配置证书）
-- `app` — **免签名**，出 `.app`，可让别人重签安装
 - `simulator` — 出模拟器 `.app`
 
 **D2. Codemagic（更省事，带图形界面）**
@@ -163,13 +186,21 @@ git push -u origin main
 
 #### 方案 E：拿到 IPA 后怎么装到 iPhone
 
+本仓库云构建产出的是 **未签名 IPA**（`app-unsigned.ipa`），必须先重签才能装。
+
 | 工具 | 说明 |
 |---|---|
-| **TestFlight** | 最正规。需 Apple 开发者账号（￥688/年），Codemagic/GitHub Actions 上传 IPA 到 App Store Connect 后用 TestFlight 装 |
-| **爱思助手 / 爱思 PC 版** | Windows 上能给 iPhone 装未越狱的 ipa，免费，适合内部测试 |
+| **爱思助手 / 爱思 PC 版** | Windows 上能给 iPhone 装未越狱的 ipa，免费，适合内部测试。导入上面的 `app-unsigned.ipa` 即可 |
+| **Sideloadly** | 免费开源的重签工具，Windows/Mac 都支持，可直接导入未签名 IPA 重签 |
+| **AltStore / SideStore** | 用自己的 Apple ID 侧载，7 天有效期但可自动续签 |
 | **Apple Configurator 2** | 苹果官方工具，Windows 可用 |
+| **TestFlight** | 最正规。需 Apple 开发者账号（￥688/年），上传 IPA 到 App Store Connect 后用 TestFlight 装 |
 
-> ⚠️ 免费账号（无 Apple 开发者账号）装的包**有效期 7 天**，过期需重签。
+> ⚠️ 用免费账号（无 Apple 开发者账号）装的包**有效期 7 天**，过期需重签。
+>
+> 若要长期使用，需要配置 Apple 开发者证书：
+> 在 workflow 里加 `flutter build ipa --release`（`build_mode=ipa`），
+> 并把证书、描述文件存成 GitHub Secrets 后在 `ios/Runner.xcodeproj` 中配置 Provisioning Profile。
 
 #### 方案 F：如果以后要真正开发 iOS
 
