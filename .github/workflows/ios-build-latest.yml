@@ -1,0 +1,72 @@
+name: iOS Build (macos-latest 备用)
+
+# 与 ios-build.yml 相同的构建，但使用 macos-latest（通常是 arm64 runner），
+# 当 macos-13 排队太久时用它兜底。
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: '编译方式'
+        required: true
+        default: 'app'
+        type: choice
+        options:
+          - app
+          - simulator
+          - ipa
+
+jobs:
+  build-ios-latest:
+    runs-on: macos-latest
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: 安装 CocoaPods
+        run: |
+          sudo gem install cocoapods
+          pod --version
+
+      - name: 拉取依赖
+        run: flutter pub get
+
+      - name: 安装 Pods
+        run: |
+          cd ios
+          pod install --repo-update
+          cd ..
+
+      - name: 编译 iOS
+        run: |
+          case "${{ github.event.inputs.build_mode || 'app' }}" in
+            simulator)
+              flutter build ios --simulator --release
+              ;;
+            ipa)
+              flutter build ipa --release
+              ;;
+            *)
+              flutter build ios --release --no-codesign
+              ;;
+          esac
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build-latest
+          path: |
+            build/ios/ipa/*.ipa
+            build/ios/iphoneos/Runner.app
+            build/ios/iphonesimulator/Runner.app
+          if-no-files-found: warn
