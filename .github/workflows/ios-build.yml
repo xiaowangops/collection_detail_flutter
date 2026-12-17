@@ -42,15 +42,19 @@ jobs:
           sudo gem install cocoapods
           pod --version
 
-      - name: 缓存 Pods
-        uses: actions/cache@v4
-        with:
-          path: ios/Pods
-          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
-          restore-keys: pods-${{ runner.os }}-
-
       - name: 拉取依赖
         run: flutter pub get
+
+      - name: 确保 Podfile 存在
+        # Flutter 只在 macOS 上执行 flutter build ios 时才自动生成 Podfile，
+        # 仓库里已包含一份与官方模板一致的 Podfile，这里做兜底校验。
+        run: |
+          if [ ! -f ios/Podfile ]; then
+            echo "缺少 ios/Podfile" >&2
+            exit 1
+          fi
+          # 生成 Generated.xcconfig，podhelper 需要从中读取 FLUTTER_ROOT
+          test -f ios/Flutter/Generated.xcconfig || flutter precache --ios
 
       - name: 安装 Pods
         run: |

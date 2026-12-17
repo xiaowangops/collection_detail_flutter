@@ -41,6 +41,14 @@ jobs:
       - name: 拉取依赖
         run: flutter pub get
 
+      - name: 确保 Podfile 存在
+        run: |
+          if [ ! -f ios/Podfile ]; then
+            echo "缺少 ios/Podfile" >&2
+            exit 1
+          fi
+          test -f ios/Flutter/Generated.xcconfig || flutter precache --ios
+
       - name: 安装 Pods
         run: |
           cd ios

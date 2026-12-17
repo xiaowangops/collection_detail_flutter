@@ -1,4 +1,4 @@
-param(
+﻿param(
     [string]$Repo = 'xiaowangops/collection_detail_flutter',
     [int]$TimeoutMin = 60
 )
@@ -17,12 +17,12 @@ $deadline = (Get-Date).AddMinutes($TimeoutMin)
 $lastStatus = ''
 
 while ((Get-Date) -lt $deadline) {
-    $runs = & $gh run list --repo $Repo --limit 5 --json status,conclusion,workflowName,url,id 2>$null |
+    $runs = & $gh run list --repo $Repo --limit 5 --json status,conclusion,workflowName,url,databaseId 2>$null |
             ConvertFrom-Json
     if (-not $runs) { Start-Sleep -Seconds 20; continue }
 
     foreach ($run in $runs) {
-        $label = "$($run.workflowName) [$($run.id)]"
+        $label = "$($run.workflowName) [$($run.databaseId)]"
         $state = "$($run.status)/$($run.conclusion)"
         if ("$label $state" -ne $lastStatus) {
             Write-Host ("[{0:HH:mm:ss}] {1} -> {2}" -f (Get-Date), $label, $state)
@@ -32,7 +32,7 @@ while ((Get-Date) -lt $deadline) {
         if ($run.status -eq 'completed') {
             if ($run.conclusion -eq 'success') {
                 Write-Host "`n构建成功，下载产物..." -ForegroundColor Green
-                & $gh run download $run.id --repo $Repo --dir $downloadDir 2>&1 | Out-Null
+                & $gh run download $run.databaseId --repo $Repo --dir $downloadDir 2>&1 | Out-Null
                 Write-Host "产物目录：$downloadDir" -ForegroundColor Green
                 Get-ChildItem $downloadDir -Recurse | Select-Object FullName, Length
                 exit 0
@@ -41,7 +41,7 @@ while ((Get-Date) -lt $deadline) {
                 continue
             } else {
                 Write-Host "`n构建失败 ($($run.conclusion))，输出日志：" -ForegroundColor Red
-                & $gh run view $run.id --repo $Repo --log-failed 2>&1 | Select-Object -Last 40
+                & $gh run view $run.databaseId --repo $Repo --log-failed 2>&1 | Select-Object -Last 40
                 exit 1
             }
         }

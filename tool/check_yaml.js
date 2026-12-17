@@ -17,16 +17,46 @@ function check(relative) {
   }
 }
 
-const wf = check('.github/workflows/ios-build.yml');
-if (wf) {
-  console.log('     jobs      : ' + Object.keys(wf.jobs).join(', '));
-  console.log('     runs-on   : ' + wf.jobs['build-ios']['runs-on']);
-  console.log('     steps     : ' + wf.jobs['build-ios'].steps.length);
-  console.log('     triggers  : ' + Object.keys(wf.on).join(', '));
+// 扫描 .github/workflows 下所有 workflow
+const workflowDir = path.join(root, '.github', 'workflows');
+const workflowFiles = fs.existsSync(workflowDir)
+  ? fs.readdirSync(workflowDir).filter((f) => f.endsWith('.yml') || f.endsWith('.yaml')).sort()
+  : [];
+
+let failed = false;
+for (const name of workflowFiles) {
+  const wf = check(path.join('.github', 'workflows', name));
+  if (!wf) {
+    failed = true;
+    continue;
+  }
+  const jobNames = Object.keys(wf.jobs || {});
+  console.log('     jobs      : ' + jobNames.join(', '));
+  for (const jobName of jobNames) {
+    const job = wf.jobs[jobName];
+    console.log('     runs-on   : ' + job['runs-on'] + '  (steps: ' + (job.steps || []).length + ')');
+  }
+  console.log('     triggers  : ' + Object.keys(wf.on || {}).join(', '));
 }
 
 const cm = check('codemagic.yaml');
 if (cm) {
   console.log('     type      : ' + cm.type);
   console.log('     scripts   : ' + (cm.scripts || []).length);
+} else {
+  failed = true;
 }
+
+// 关键文件存在性检查
+const required = [
+  'ios/Podfile',
+  'ios/Runner/Info.plist',
+  'ios/Runner.xcodeproj/project.pbxproj',
+];
+for (const rel of required) {
+  const exists = fs.existsSync(path.join(root, rel));
+  console.log((exists ? 'OK  ' : 'MISS') + ' ' + rel);
+  if (!exists) failed = true;
+}
+
+process.exit(failed ? 1 : 0);
