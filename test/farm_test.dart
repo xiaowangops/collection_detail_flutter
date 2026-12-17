@@ -1,5 +1,4 @@
 import 'package:collection_detail/models/detail_content.dart';
-import 'package:collection_detail/models/detail_data.dart';
 import 'package:collection_detail/models/farm.dart';
 import 'package:collection_detail/state/farm_list_controller.dart';
 import 'package:collection_detail/storage/detail_repository.dart';
