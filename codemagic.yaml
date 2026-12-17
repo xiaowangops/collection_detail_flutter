@@ -1,0 +1,41 @@
+# Codemagic 云端 iOS 构建配置
+# 用途：在没有 Mac 的 Windows 机器上产出 iOS 安装包。
+#
+# 使用步骤：
+#   1. 打开 https://codemagic.io 注册（免费额度每月 500 分钟，够用）
+#   2. 把本项目推到 GitHub（仓库必须是 Public，或者在 Codemagic 里配好 SSH Key）
+#   3. 登录 Codemagic -> Add new app -> 选 GitHub 仓库
+#   4. 触发构建：手动点 Start build，或在提交信息里写 [skip ci] 之外的触发词
+#   5. 构建完成后在 Artifacts 里下载 ipa；用 TestFlight / 爱思助手装到 iPhone
+#
+# 想免签名测试：把 workflow 里的 flutter build ipa 改成 flutter build ios --no-codesign，
+# 然后把 build/ios/iphoneos/Runner.app 传给自己的开发者证书重签。
+
+name: 收集详情 iOS 构建
+type: ios
+
+environment:
+  flutter: stable
+
+scripts:
+  - name: Get packages
+    script: flutter pub get
+
+  - name: Set up code signing
+    script: |
+      # 如果要出真机安装包，需要在 Codemagic 设置里配置证书和描述文件；
+      # 没有证书时可用下面这行出免签名包：
+      echo "跳过签名"
+
+  - name: Build ipa
+    script: |
+      flutter build ipa --release
+
+  - name: Pod install
+    script: |
+      cd ios
+      pod install
+
+artifacts:
+  - build/ios/ipa/*.ipa
+  - build/ios/iphoneos/Runner.app

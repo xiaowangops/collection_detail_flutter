@@ -1,0 +1,78 @@
+name: iOS Build (免 Mac 云端编译)
+
+# 触发方式：
+#   1. 推送到 main / master 分支
+#   2. 或在 GitHub 页面点 "Run workflow" 手动触发
+on:
+  push:
+    branches: [main, master]
+  workflow_dispatch:
+    inputs:
+      build_mode:
+        description: '编译方式'
+        required: true
+        default: 'ipa'
+        type: choice
+        options:
+          - ipa       # 产出 .ipa（需要证书）
+          - app       # 免签名，产出 .app，可给测试人员用
+          - simulator # 产出模拟器 .app
+
+jobs:
+  build-ios:
+    # GitHub 托管的 macOS 机器，Windows 上也能跑
+    runs-on: macos-14
+    timeout-minutes: 60
+
+    steps:
+      - name: 检出代码
+        uses: actions/checkout@v4
+
+      - name: 安装 Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.50.3'
+          channel: stable
+          cache: true
+
+      - name: 安装 CocoaPods
+        run: |
+          sudo gem install cocoapods
+          pod --version
+
+      - name: 缓存 Pods
+        uses: actions/cache@v4
+        with:
+          path: ios/Pods
+          key: pods-${{ runner.os }}-${{ hashFiles('ios/Podfile.lock') }}
+          restore-keys: pods-${{ runner.os }}-
+
+      - name: 拉取依赖
+        run: flutter pub get
+
+      - name: 编译 iOS
+        run: |
+          cd ios
+          pod install --repo-update
+          cd ..
+          case "${{ github.event.inputs.build_mode || 'ipa' }}" in
+            app)
+              flutter build ios --release --no-codesign
+              ;;
+            simulator)
+              flutter build ios --simulator --release
+              ;;
+            *)
+              flutter build ipa --release
+              ;;
+          esac
+
+      - name: 上传产物
+        uses: actions/upload-artifact@v4
+        with:
+          name: ios-build
+          path: |
+            build/ios/ipa/*.ipa
+            build/ios/iphoneos/Runner.app
+            build/ios/iphonesimulator/Runner.app
+          if-no-files-found: warn
