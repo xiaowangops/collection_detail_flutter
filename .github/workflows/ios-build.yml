@@ -11,19 +11,31 @@ on:
       build_mode:
         description: '编译方式'
         required: true
-        default: 'ipa'
+        default: 'app'
         type: choice
         options:
-          - ipa       # 产出 .ipa（需要证书）
-          - app       # 免签名，产出 .app，可给测试人员用
+          - app       # 免签名，产出 .app / 未签名 .ipa，可给测试人员用
+          - ipa       # 产出 .ipa（需要配置 Apple 证书）
           - simulator # 产出模拟器 .app
+
+# 新提交进来时，取消旧的排队/运行中的构建，避免多个任务抢占 runner 配额
+concurrency:
+  group: ios-build-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
   build-ios:
-    # GitHub 托管的 macOS 机器，Windows 上也能跑。
-    # 注意：macos-14 现已指向 arm64（标注名 macos-14-arm64-us-default），
-    # 这里显式使用 macos-13（x86_64），兼容性最好。
-    runs-on: macos-13
+    # matrix 覆盖不同 runner 池（Intel / ARM 互不抢占）：
+    #   macos-15-intel  —— Intel macOS 15，可用容量相对充足
+    #   macos-26-intel  —— Intel macOS 26
+    #   macos-15        —— ARM macOS 15（容量紧张时大概率排不上，作为兜底）
+    # 标签取值参考 actions/runner-images 官方 README。
+    # fail-fast: false 保证其中任意一个成功即算通过
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-26-intel, macos-15]
+    runs-on: ${{ matrix.os }}
     timeout-minutes: 60
 
     steps:
@@ -64,23 +76,44 @@ jobs:
 
       - name: 编译 iOS
         run: |
-          case "${{ github.event.inputs.build_mode || 'ipa' }}" in
-            app)
-              flutter build ios --release --no-codesign
-              ;;
+          case "${{ github.event.inputs.build_mode || 'app' }}" in
             simulator)
               flutter build ios --simulator --release
               ;;
-            *)
+            ipa)
               flutter build ipa --release
               ;;
+            *)
+              flutter build ios --release --no-codesign
+              ;;
           esac
+
+      - name: 打包未签名 IPA（便于用重签工具安装到真机）
+        # 免签名模式下 flutter 不会产出 .ipa，这里手工按 IPA 结构打包：
+        #   Payload/Runner.app
+        # 之后可用 Sideloadly / AltStore / iMazing 等工具重签安装。
+        if: ${{ (github.event.inputs.build_mode || 'app') == 'app' }}
+        run: |
+          set -e
+          APP="build/ios/iphoneos/Runner.app"
+          if [ ! -d "$APP" ]; then
+            echo "未找到 $APP" >&2
+            exit 1
+          fi
+          mkdir -p build/ios/unsigned_ipa/Payload
+          rm -rf "build/ios/unsigned_ipa/Payload/Runner.app"
+          cp -R "$APP" build/ios/unsigned_ipa/Payload/Runner.app
+          cd build/ios/unsigned_ipa
+          zip -qr ../app-unsigned.ipa Payload
+          cd -
+          echo "已生成 build/ios/app-unsigned.ipa"
 
       - name: 上传产物
         uses: actions/upload-artifact@v4
         with:
-          name: ios-build
+          name: ios-build-${{ matrix.os }}
           path: |
+            build/ios/app-unsigned.ipa
             build/ios/ipa/*.ipa
             build/ios/iphoneos/Runner.app
             build/ios/iphonesimulator/Runner.app
