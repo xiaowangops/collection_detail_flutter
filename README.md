@@ -66,9 +66,61 @@ cd C:\Users\xiaowang\dev\collection_detail_flutter
 flutter build apk --debug
 # 产物：build\app\outputs\flutter-apk\app-debug.apk
 
+# 打包 release APK（正式签名，见下方"正式签名"）
+flutter build apk --release
+# 产物：build\app\outputs\flutter-apk\app-release.apk
+
 # 安装到已连接的设备
 flutter install
 ```
+
+#### 正式签名（Release）
+
+`android/app/build.gradle.kts` 已支持正式签名，签名参数从 `android/key.properties` 读取。
+
+**配置步骤**
+
+1. 生成 keystore（若还没有）：
+
+   ```powershell
+   keytool -genkeypair -v -keystore android\collection-detail-release.jks `
+     -storetype JKS -keyalg RSA -keysize 2048 -validity 10000 `
+     -alias collectiondetail
+   ```
+
+2. 创建 `android/key.properties`（**不要提交到 Git**）：
+
+   ```properties
+   storePassword=你的keystore密码
+   keyPassword=你的key密码
+   keyAlias=collectiondetail
+   storeFile=collection-detail-release.jks
+   ```
+
+3. 重新构建即可。
+
+> `android/.gitignore` 已包含 `key.properties` 和 `**/*.jks`，密钥不会被误提交。
+>
+> **没有 `key.properties` 时会自动回退到 debug 签名**，保证 CI 和新克隆仓库仍能正常构建 —— 但这种包**不能上架应用市场**。
+
+**验证签名是否生效**
+
+```powershell
+$env:ANDROID_HOME = "$env:LOCALAPPDATA\Android\Sdk"
+& "$env:ANDROID_HOME\build-tools\36.0.0\apksigner.bat" verify --print-certs `
+  build\app\outputs\flutter-apk\app-release.apk
+```
+
+输出 `CN=Android Debug` 说明还在用 debug 签名；输出你自己的 CN（如 `CN=CollectionDetail`）说明正式签名已生效。
+
+**离线校验**（确认无网络权限）
+
+```powershell
+& "$env:ANDROID_HOME\build-tools\36.0.0\aapt.exe" dump permissions `
+  build\app\outputs\flutter-apk\app-release.apk
+```
+
+只应出现 `DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION`，**不应出现 `android.permission.INTERNET`**。
 
 ### iOS（没有 Mac 也能测！）
 
