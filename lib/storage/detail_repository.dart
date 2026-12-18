@@ -40,6 +40,7 @@ List<Farm> defaultFarms() => [
       Farm(
         id: 'farm_lijianhua',
         name: DetailContent.defaultValues[DetailContent.keyFarmName] ?? '李建华养殖场',
+        contact: DetailContent.defaultValues[DetailContent.keyFarmContact] ?? '',
         phone: DetailContent.defaultValues[DetailContent.keyFarmPhone] ?? '',
         address: DetailContent.defaultValues[DetailContent.keyFarmAddress] ?? '',
         reportCount: '12',

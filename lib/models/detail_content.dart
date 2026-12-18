@@ -5,6 +5,8 @@ import 'detail_models.dart';
 class DetailContent {
   // ---------- 顶部养殖场信息 ----------
   static const String keyFarmName = 'farm_name';
+  /// 联系人（与公司/养殖场名称是两个独立字段）
+  static const String keyFarmContact = 'farm_contact';
   static const String keyFarmPhone = 'farm_phone';
   static const String keyFarmAddress = 'farm_address';
   static const String keyTagGuarantee = 'tag_guarantee';
@@ -60,6 +62,7 @@ class DetailContent {
 
   static const Map<String, String> defaultValues = {
     keyFarmName: '李建华养殖场',
+    keyFarmContact: '李建华',
     keyFarmPhone: '18129351419',
     keyFarmAddress: '濂头乡庙前村濂头乡庙前村大窝猪',
     keyTagGuarantee: '保',
@@ -111,6 +114,7 @@ class DetailContent {
   /// 养殖场信息字段
   static const List<InfoRow> farmRows = [
     InfoRow(id: 'f_name', label: '养殖场名称', valueKey: keyFarmName),
+    InfoRow(id: 'f_contact', label: '联系人', valueKey: keyFarmContact),
     InfoRow(
         id: 'f_phone',
         label: '联系电话',
@@ -228,6 +232,7 @@ class DetailContent {
         expandedByDefault: false,
         blocks: [
           InfoRow(id: 'rr_name', label: '养殖场名称', valueKey: keyFarmName),
+          InfoRow(id: 'rr_contact', label: '联系人', valueKey: keyFarmContact),
           InfoRow(
               id: 'rr_phone',
               label: '联系电话',

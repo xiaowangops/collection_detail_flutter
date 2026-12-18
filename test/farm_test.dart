@@ -36,6 +36,7 @@ void main() {
       final farm = Farm(
         id: 'f1',
         name: '李建华养殖场',
+        contact: '李建华',
         phone: '18129351419',
         address: '濂头乡',
         reportCount: '12',
@@ -45,6 +46,7 @@ void main() {
       final restored = Farm.fromMap(farm.toMap());
       expect(restored.id, farm.id);
       expect(restored.name, farm.name);
+      expect(restored.contact, farm.contact);
       expect(restored.phone, farm.phone);
       expect(restored.address, farm.address);
       expect(restored.reportCount, farm.reportCount);
@@ -53,11 +55,103 @@ void main() {
     });
 
     test('copyWith 只更新指定字段', () {
-      final farm = Farm(id: 'f1', name: 'A', phone: '1', address: 'x');
+      final farm = Farm(id: 'f1', name: 'A', contact: 'C', phone: '1', address: 'x');
       final updated = farm.copyWith(name: 'B');
       expect(updated.name, 'B');
+      expect(updated.contact, 'C');
       expect(updated.phone, '1');
       expect(farm.name, 'A');
+    });
+
+    test('copyWith 能单独更新联系人', () {
+      final farm = Farm(id: 'f1', name: 'A', contact: 'C', phone: '1', address: 'x');
+      final updated = farm.copyWith(contact: 'D');
+      expect(updated.contact, 'D');
+      expect(updated.name, 'A');
+    });
+
+    test('旧数据没有 contact 字段时也能正常解析', () {
+      final restored = Farm.fromMap({
+        'id': 'f1',
+        'name': '旧养殖场',
+        'phone': '123',
+        'address': 'addr',
+      });
+      expect(restored.name, '旧养殖场');
+      expect(restored.contact, isEmpty);
+    });
+  });
+
+  group('公司与联系人互相独立', () {
+    late _MemoryRepository repository;
+    late FarmListController controller;
+
+    setUp(() {
+      repository = _MemoryRepository();
+      controller = FarmListController(repository: repository);
+    });
+
+    tearDown(() => controller.dispose());
+
+    test('公司名与联系人是两个独立字段', () {
+      final farm = controller.addFarm(
+        name: '郴州市汝城县耀晶生猪养殖有限公司',
+        contact: '陈志建',
+        phone: '18169350116',
+        address: '濂头乡丰坑村岭足组',
+      );
+      expect(farm.name, '郴州市汝城县耀晶生猪养殖有限公司');
+      expect(farm.contact, '陈志建');
+      expect(farm.name, isNot(farm.contact));
+    });
+
+    test('修改公司名不会影响联系人', () {
+      final farm = controller.addFarm(name: '原公司', contact: '原联系人');
+      controller.updateFarmInfo(farm.id, name: '新公司');
+      expect(controller.farms.first.name, '新公司');
+      expect(controller.farms.first.contact, '原联系人');
+    });
+
+    test('修改联系人不会影响公司名', () {
+      final farm = controller.addFarm(name: '原公司', contact: '原联系人');
+      controller.updateFarmInfo(farm.id, contact: '新联系人');
+      expect(controller.farms.first.contact, '新联系人');
+      expect(controller.farms.first.name, '原公司');
+    });
+
+    test('详情页里改联系人会同步回列表项', () {
+      final farm = controller.addFarm(name: '原公司', contact: '原联系人');
+      final newData =
+          farm.data.withValue(DetailContent.keyFarmContact, '详情里改的');
+      controller.updateFarmData(farm.id, newData);
+      expect(controller.farms.first.contact, '详情里改的');
+      expect(controller.farms.first.name, '原公司');
+    });
+
+    test('详情页里改公司名会同步回列表项', () {
+      final farm = controller.addFarm(name: '原公司', contact: '原联系人');
+      final newData = farm.data.withValue(DetailContent.keyFarmName, '详情里改的');
+      controller.updateFarmData(farm.id, newData);
+      expect(controller.farms.first.name, '详情里改的');
+      expect(controller.farms.first.contact, '原联系人');
+    });
+
+    test('新增时公司名与联系人都写入详情数据', () {
+      final farm = controller.addFarm(name: '新希望', contact: '陈志建');
+      expect(farm.data.value(DetailContent.keyFarmName), '新希望');
+      expect(farm.data.value(DetailContent.keyFarmContact), '陈志建');
+    });
+
+    test('公司名和联系人使用不同的键', () {
+      expect(DetailContent.keyFarmName, isNot(DetailContent.keyFarmContact));
+    });
+
+    test('farmRows 里公司名与联系人是两行独立字段', () {
+      final nameRow =
+          DetailContent.farmRows.firstWhere((r) => r.valueKey == DetailContent.keyFarmName);
+      final contactRow = DetailContent.farmRows
+          .firstWhere((r) => r.valueKey == DetailContent.keyFarmContact);
+      expect(nameRow.id, isNot(contactRow.id));
     });
   });
 

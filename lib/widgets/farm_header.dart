@@ -25,6 +25,7 @@ class FarmHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final name = data.value(DetailContent.keyFarmName);
+    final contact = data.value(DetailContent.keyFarmContact);
     final phone = data.value(DetailContent.keyFarmPhone);
 
     return Container(
@@ -81,7 +82,7 @@ class FarmHeader extends StatelessWidget {
               ],
             ),
           ),
-          // 第二行：名称 + 电话
+          // 第二行：联系人 + 电话
           Padding(
             padding: const EdgeInsets.fromLTRB(14, 10, 14, 0),
             child: Row(
@@ -89,9 +90,9 @@ class FarmHeader extends StatelessWidget {
                 Expanded(
                   child: GestureDetector(
                     onTap: () =>
-                        onEditRow(_rowFor(DetailContent.keyFarmName)),
+                        onEditRow(_rowFor(DetailContent.keyFarmContact)),
                     child: Text(
-                      name,
+                      contact,
                       style: const TextStyle(fontSize: 16, color: valueBlack),
                     ),
                   ),

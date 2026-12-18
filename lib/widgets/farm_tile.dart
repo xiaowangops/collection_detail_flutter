@@ -61,11 +61,28 @@ class FarmTile extends StatelessWidget {
                         ],
                       ],
                     ),
-                    if (farm.phone.isNotEmpty) ...[
+                    if (farm.contact.isNotEmpty || farm.phone.isNotEmpty) ...[
                       const SizedBox(height: 4),
-                      Text(
-                        farm.phone,
-                        style: const TextStyle(fontSize: 13, color: linkTeal),
+                      Row(
+                        children: [
+                          if (farm.contact.isNotEmpty)
+                            Flexible(
+                              child: Text(
+                                farm.contact,
+                                style: const TextStyle(
+                                    fontSize: 13, color: valueBlack),
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                          if (farm.contact.isNotEmpty && farm.phone.isNotEmpty)
+                            const SizedBox(width: 10),
+                          if (farm.phone.isNotEmpty)
+                            Text(
+                              farm.phone,
+                              style: const TextStyle(
+                                  fontSize: 13, color: linkTeal),
+                            ),
+                        ],
                       ),
                     ],
                     if (farm.address.isNotEmpty) ...[

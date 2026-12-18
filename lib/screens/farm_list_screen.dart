@@ -58,6 +58,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
       builder: (dialogContext) => const FarmFormDialog(
         title: '添加养殖场',
         name: '',
+        contact: '',
         phone: '',
         address: '',
       ),
@@ -66,6 +67,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
 
     final farm = _controller.addFarm(
       name: result.name,
+      contact: result.contact,
       phone: result.phone,
       address: result.address,
     );
@@ -78,6 +80,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
       builder: (dialogContext) => FarmFormDialog(
         title: '编辑养殖场',
         name: farm.name,
+        contact: farm.contact,
         phone: farm.phone,
         address: farm.address,
       ),
@@ -87,6 +90,7 @@ class _FarmListScreenState extends State<FarmListScreen> {
     _controller.updateFarmInfo(
       farm.id,
       name: result.name,
+      contact: result.contact,
       phone: result.phone,
       address: result.address,
     );

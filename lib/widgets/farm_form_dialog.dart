@@ -6,11 +6,17 @@ import '../theme.dart';
 class FarmFormResult {
   const FarmFormResult({
     required this.name,
+    this.contact = '',
     required this.phone,
     required this.address,
   });
 
+  /// 公司 / 养殖场名称
   final String name;
+
+  /// 联系人（与 [name] 独立）
+  final String contact;
+
   final String phone;
   final String address;
 }
@@ -21,12 +27,14 @@ class FarmFormDialog extends StatefulWidget {
     super.key,
     required this.title,
     required this.name,
+    this.contact = '',
     required this.phone,
     required this.address,
   });
 
   final String title;
   final String name;
+  final String contact;
   final String phone;
   final String address;
 
@@ -37,6 +45,8 @@ class FarmFormDialog extends StatefulWidget {
 class _FarmFormDialogState extends State<FarmFormDialog> {
   late final TextEditingController _name =
       TextEditingController(text: widget.name);
+  late final TextEditingController _contact =
+      TextEditingController(text: widget.contact);
   late final TextEditingController _phone =
       TextEditingController(text: widget.phone);
   late final TextEditingController _address =
@@ -45,6 +55,7 @@ class _FarmFormDialogState extends State<FarmFormDialog> {
   @override
   void dispose() {
     _name.dispose();
+    _contact.dispose();
     _phone.dispose();
     _address.dispose();
     super.dispose();
@@ -63,7 +74,9 @@ class _FarmFormDialogState extends State<FarmFormDialog> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              _field(_name, '养殖场名称'),
+              _field(_name, '公司/养殖场名称'),
+              const SizedBox(height: 10),
+              _field(_contact, '联系人'),
               const SizedBox(height: 10),
               _field(_phone, '联系电话', keyboard: TextInputType.phone),
               const SizedBox(height: 10),
@@ -82,7 +95,7 @@ class _FarmFormDialogState extends State<FarmFormDialog> {
           onPressed: () {
             if (_name.text.trim().isEmpty) {
               ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('请填写养殖场名称')),
+                const SnackBar(content: Text('请填写公司/养殖场名称')),
               );
               return;
             }
@@ -90,6 +103,7 @@ class _FarmFormDialogState extends State<FarmFormDialog> {
               context,
               FarmFormResult(
                 name: _name.text.trim(),
+                contact: _contact.text.trim(),
                 phone: _phone.text.trim(),
                 address: _address.text.trim(),
               ),

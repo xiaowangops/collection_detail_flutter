@@ -82,6 +82,7 @@ class FarmListController extends ChangeNotifier {
   /// 新增养殖场，返回新养殖场（已进入编辑页）
   Farm addFarm({
     String name = '',
+    String contact = '',
     String phone = '',
     String address = '',
   }) {
@@ -91,13 +92,15 @@ class FarmListController extends ChangeNotifier {
     final farm = Farm(
       id: id,
       name: finalName,
+      contact: contact.trim(),
       phone: phone.trim(),
       address: address.trim(),
       reportCount: '',
       receiveCount: '',
-      // 详情页头部显示的养殖场名/电话/地址来自 DetailData，这里先同步好
+      // 详情页头部显示的公司名/联系人/电话/地址来自 DetailData，这里先同步好
       data: DetailContent.defaultData()
           .withValue(DetailContent.keyFarmName, finalName)
+          .withValue(DetailContent.keyFarmContact, contact.trim())
           .withValue(DetailContent.keyFarmPhone, phone.trim())
           .withValue(DetailContent.keyFarmAddress, address.trim()),
     );
@@ -123,6 +126,7 @@ class FarmListController extends ChangeNotifier {
   void updateFarmInfo(
     String id, {
     String? name,
+    String? contact,
     String? phone,
     String? address,
     String? reportCount,
@@ -134,15 +138,19 @@ class FarmListController extends ChangeNotifier {
           if (f.id != id) return f;
           final updated = f.copyWith(
             name: name,
+            contact: contact,
             phone: phone,
             address: address,
             reportCount: reportCount,
             receiveCount: receiveCount,
           );
-          // 同步详情页头部用的名称/电话/地址
+          // 同步详情页头部用的公司名/联系人/电话/地址
           var data = updated.data;
           if (name != null) {
             data = data.withValue(DetailContent.keyFarmName, name);
+          }
+          if (contact != null) {
+            data = data.withValue(DetailContent.keyFarmContact, contact);
           }
           if (phone != null) {
             data = data.withValue(DetailContent.keyFarmPhone, phone);
@@ -163,13 +171,15 @@ class FarmListController extends ChangeNotifier {
     _farms = _farms
         .map((f) {
           if (f.id != id) return f;
-          // 详情页里改了名称/电话/地址时，同步回列表项
+          // 详情页里改了公司名/联系人/电话/地址时，同步回列表项
           final name = data.value(DetailContent.keyFarmName);
+          final contact = data.value(DetailContent.keyFarmContact);
           final phone = data.value(DetailContent.keyFarmPhone);
           final address = data.value(DetailContent.keyFarmAddress);
           return f.copyWith(
             data: data,
             name: name.isEmpty ? f.name : name,
+            contact: contact,
             phone: phone,
             address: address,
           );
