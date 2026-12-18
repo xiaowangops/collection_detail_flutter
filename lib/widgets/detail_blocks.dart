@@ -39,6 +39,31 @@ class BlockContent extends StatelessWidget {
       );
     }
 
+    if (block is InfoRowDual) {
+      final dual = block as InfoRowDual;
+      return DetailInfoRowDual(
+        label: dual.label,
+        value: data.value(dual.valueKey),
+        linkValue: data.value(dual.linkKey),
+        onValueClick: () => onRowClick(
+          InfoRow(
+            id: dual.id,
+            label: dual.label,
+            valueKey: dual.valueKey,
+          ),
+        ),
+        onLinkClick: () => onRowClick(
+          InfoRow(
+            id: '${dual.id}_link',
+            label: dual.linkLabel.isEmpty ? '联系电话' : dual.linkLabel,
+            valueKey: dual.linkKey,
+            type: ValueType.phone,
+            link: true,
+          ),
+        ),
+      );
+    }
+
     if (block is SubTitle) {
       return Padding(
         padding: const EdgeInsets.fromLTRB(14, 10, 14, 2),

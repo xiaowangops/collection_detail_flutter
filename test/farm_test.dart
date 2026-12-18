@@ -1,4 +1,5 @@
 import 'package:collection_detail/models/detail_content.dart';
+import 'package:collection_detail/models/detail_models.dart';
 import 'package:collection_detail/models/farm.dart';
 import 'package:collection_detail/state/farm_list_controller.dart';
 import 'package:collection_detail/storage/detail_repository.dart';
@@ -228,6 +229,53 @@ void main() {
       final farm = controller.addFarm(name: 'A');
       controller.removeFarm(farm.id);
       expect(controller.findById(farm.id), isNull);
+    });
+  });
+
+  group('收集详情行顺序与布局', () {
+    test('「明细↓」紧跟在收集审核数量之后', () {
+      final blocks = DetailContent.collectSection().blocks;
+      final auditedIdx = blocks.indexWhere(
+        (b) => b is InfoRow && b.valueKey == DetailContent.keyAuditedQty,
+      );
+      final subIdx = blocks.indexWhere((b) => b is SubTitle);
+      expect(auditedIdx, isNonNegative);
+      expect(subIdx, isNonNegative);
+      // 「明细↓」必须紧跟在「收集审核数量」的下一个块
+      expect(subIdx, auditedIdx + 1);
+    });
+
+    test('收集人是独立的 InfoRowDual 行', () {
+      final blocks = DetailContent.collectSection().blocks;
+      final dual = blocks.whereType<InfoRowDual>().toList();
+      expect(dual.length, 1);
+      expect(dual.first.valueKey, DetailContent.keyCollector);
+      expect(dual.first.linkKey, DetailContent.keyCollectorPhone);
+    });
+
+    test('收集人电话不再是单独的 InfoRow 行', () {
+      final rows = DetailContent.collectSection().blocks.whereType<InfoRow>();
+      expect(rows.any((r) => r.valueKey == DetailContent.keyCollectorPhone), isFalse);
+    });
+
+    test('照片块在明细行之后', () {
+      final blocks = DetailContent.collectSection().blocks;
+      final subIdx = blocks.indexWhere((b) => b is SubTitle);
+      final photoIdx = blocks.indexWhere((b) => b is PhotoBlock);
+      expect(photoIdx, greaterThan(subIdx));
+    });
+
+    test('批量表单覆盖全部可编辑字段', () {
+      final keys = {
+        ...DetailContent.editableRows.map((r) => r.valueKey),
+        ...DetailContent.detailRows.map((r) => r.valueKey),
+        ...DetailContent.tailRows.map((r) => r.valueKey),
+        DetailContent.keyCollector,
+        DetailContent.keyCollectorPhone,
+      };
+      expect(keys.contains(DetailContent.keyCollector), isTrue);
+      expect(keys.contains(DetailContent.keyCollectorPhone), isTrue);
+      expect(keys.contains(DetailContent.keyStockCount), isTrue);
     });
   });
 

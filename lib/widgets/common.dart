@@ -69,6 +69,73 @@ class DetailInfoRow extends StatelessWidget {
   }
 }
 
+/// 一行「标签：主值 ... 右侧链接值」。
+/// 例如「收集人：祝文平                    18973509892」。
+/// 两个值各自可点击编辑，右侧链接可点击拨号。
+class DetailInfoRowDual extends StatelessWidget {
+  const DetailInfoRowDual({
+    super.key,
+    required this.label,
+    required this.value,
+    required this.linkValue,
+    required this.onValueClick,
+    required this.onLinkClick,
+  });
+
+  final String label;
+  final String value;
+  final String linkValue;
+  final VoidCallback onValueClick;
+  final VoidCallback onLinkClick;
+
+  @override
+  Widget build(BuildContext context) {
+    final isBlank = value.trim().isEmpty;
+    final linkBlank = linkValue.trim().isEmpty;
+
+    return Padding(
+      padding: const EdgeInsets.fromLTRB(14, 6, 14, 6),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Text(
+            label,
+            style: const TextStyle(fontSize: 15, height: 1.45, color: labelGray),
+          ),
+          const SizedBox(width: 4),
+          Expanded(
+            child: InkWell(
+              onTap: onValueClick,
+              child: Text(
+                isBlank ? '—' : value,
+                style: TextStyle(
+                  fontSize: 15,
+                  height: 1.45,
+                  color: isBlank ? labelGray : valueBlack,
+                ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 10),
+          InkWell(
+            onTap: onLinkClick,
+            child: Text(
+              linkBlank ? '—' : linkValue,
+              style: TextStyle(
+                fontSize: 15,
+                height: 1.45,
+                color: linkBlank ? labelGray : linkTeal,
+                decoration: linkBlank ? null : TextDecoration.underline,
+                decorationColor: linkTeal,
+              ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 /// 徽章样式
 enum ChipStyle {
   /// 实心灰底方块（保 / 证）
@@ -203,13 +270,15 @@ class _ArrowPainter extends CustomPainter {
       ..strokeWidth = 1.2;
     final path = Path();
     if (expanded) {
-      path.moveTo(0, 0);
-      path.lineTo(size.width / 2, size.height);
-      path.lineTo(size.width, 0);
-    } else {
+      // 展开时箭头朝上（∧）
       path.moveTo(0, size.height);
       path.lineTo(size.width / 2, 0);
       path.lineTo(size.width, size.height);
+    } else {
+      // 收起时箭头朝下（∨）
+      path.moveTo(0, 0);
+      path.lineTo(size.width / 2, size.height);
+      path.lineTo(size.width, 0);
     }
     canvas.drawPath(path, paint);
   }

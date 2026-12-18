@@ -26,9 +26,28 @@ class BatchEditSheet extends StatefulWidget {
 class _BatchEditSheetState extends State<BatchEditSheet> {
   final Map<String, TextEditingController> _controllers = {};
 
+  /// 收集人：姓名与电话是两个独立字段，在页面上同一行显示
+  List<InfoRow> get _collectorFields => [
+        InfoRow(
+          id: 'r_collector',
+          label: '收集人：',
+          valueKey: DetailContent.keyCollector,
+        ),
+        InfoRow(
+          id: 'r_collector_phone',
+          label: '收集人电话：',
+          valueKey: DetailContent.keyCollectorPhone,
+          type: ValueType.phone,
+          link: true,
+        ),
+      ];
+
   List<InfoRow> get _rows => [
         ...DetailContent.farmRows,
         ...DetailContent.editableRows,
+        ...DetailContent.detailRows,
+        ...DetailContent.tailRows,
+        ..._collectorFields,
         ...DetailContent.auditRows,
       ];
 
@@ -75,8 +94,14 @@ class _BatchEditSheetState extends State<BatchEditSheet> {
               children: [
                 _groupTitle('养殖场信息', DetailContent.farmRows.length),
                 ...DetailContent.farmRows.map(_field),
-                _groupTitle('收集详情', DetailContent.editableRows.length),
+                _groupTitle('收集详情', DetailContent.editableRows.length +
+                    DetailContent.detailRows.length +
+                    DetailContent.tailRows.length +
+                    2),
                 ...DetailContent.editableRows.map(_field),
+                ...DetailContent.detailRows.map(_field),
+                ..._collectorFields.map(_field),
+                ...DetailContent.tailRows.map(_field),
                 _groupTitle('审核信息', DetailContent.auditRows.length),
                 ...DetailContent.auditRows.map(_field),
                 const SizedBox(height: 16),

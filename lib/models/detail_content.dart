@@ -139,6 +139,10 @@ class DetailContent {
     InfoRow(id: 'r_ear', label: '死畜耳标：', valueKey: keyEarTag),
     InfoRow(id: 'r_collect_qty', label: '收集数量：', valueKey: keyCollectQty),
     InfoRow(id: 'r_audited_qty', label: '收集审核数量：', valueKey: keyAuditedQty),
+  ];
+
+  /// 「明细↓」之后的字段（照片块之前的明细行）
+  static const List<InfoRow> detailRows = [
     InfoRow(id: 'r_small', label: '小于50cm：', valueKey: keySmallCount),
     InfoRow(id: 'r_large', label: '大于50cm （含）：', valueKey: keyLargeCount),
     InfoRow(
@@ -149,13 +153,19 @@ class DetailContent {
     InfoRow(id: 'r_disinfect', label: '消毒情况：', valueKey: keyDisinfect),
     InfoRow(id: 'r_cold', label: '收集冷库：', valueKey: keyColdStore),
     InfoRow(id: 'r_vehicle', label: '收集车辆：', valueKey: keyVehicle),
-    InfoRow(id: 'r_collector', label: '收集人：', valueKey: keyCollector),
-    InfoRow(
-        id: 'r_collector_phone',
-        label: '收集人电话：',
-        valueKey: keyCollectorPhone,
-        type: ValueType.phone,
-        link: true),
+  ];
+
+  /// 收集人（姓名与电话在同一行，电话靠右并可点击拨号）
+  static const InfoRowDual collectorRow = InfoRowDual(
+    id: 'r_collector',
+    label: '收集人：',
+    valueKey: keyCollector,
+    linkKey: keyCollectorPhone,
+    linkLabel: '收集人电话',
+  );
+
+  /// 「明细↓」之后的其余字段（时间、坐标、备注）
+  static const List<InfoRow> tailRows = [
     InfoRow(
         id: 'r_collect_time',
         label: '收集时间：',
@@ -209,6 +219,9 @@ class DetailContent {
         blocks: <Block>[
           ...editableRows,
           const SubTitle('明细↓'),
+          ...detailRows,
+          collectorRow,
+          ...tailRows,
           const PhotoBlock(
             label: '死畜照片：',
             groups: [

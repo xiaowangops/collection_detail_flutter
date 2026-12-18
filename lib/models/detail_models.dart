@@ -35,6 +35,30 @@ class InfoRow extends Block {
   final String placeholder;
 }
 
+/// 一行显示两个值：主值在左、链接值靠右对齐。
+/// 例如「收集人：祝文平                    18973509892」
+class InfoRowDual extends Block {
+  const InfoRowDual({
+    required this.id,
+    required this.label,
+    required this.valueKey,
+    required this.linkKey,
+    this.linkLabel = '',
+  });
+
+  final String id;
+  final String label;
+
+  /// 主值的键（如收集人姓名）
+  final String valueKey;
+
+  /// 右侧链接值的键（如收集人电话）
+  final String linkKey;
+
+  /// 右侧链接在编辑弹窗里的标题
+  final String linkLabel;
+}
+
 /// 小标题，例如「明细↓」
 class SubTitle extends Block {
   const SubTitle(this.text);
